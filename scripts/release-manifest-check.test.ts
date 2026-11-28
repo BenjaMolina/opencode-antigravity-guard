@@ -72,6 +72,14 @@ describe("release workflow", () => {
       /jobs:\s*\n\s+publish:\s*\n\s+if: github\.ref == 'refs\/heads\/main'/,
     )
   })
+
+  it("ignores markdown-only and docs-only pushes while keeping manual dispatch", () => {
+    const workflow = readFileSync(new URL("../.github/workflows/release.yml", import.meta.url), "utf8")
+
+    expect(workflow).toMatch(
+      /on:\s*\n\s+push:\s*\n\s+branches:\s*\[main\]\s*\n\s+paths-ignore:\s*\n\s+-\s*"\*\*\/\*\.md"\s*\n\s+-\s*"docs\/\*\*"\s*\n\s+workflow_dispatch:/,
+    )
+  })
 })
 
 function publishScript(workflow: string): string {

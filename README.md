@@ -1,23 +1,29 @@
-# Antigravity + Gemini CLI OAuth Plugin for Opencode
+# Antigravity Guard for OpenCode & Pi
 
-[![npm version](https://img.shields.io/npm/v/opencode-antigravity-auth-updated.svg)](https://www.npmjs.com/package/opencode-antigravity-auth-updated)
-[![npm beta](https://img.shields.io/npm/v/opencode-antigravity-auth-updated/beta.svg?label=beta)](https://www.npmjs.com/package/opencode-antigravity-auth-updated)
-[![npm downloads](https://img.shields.io/npm/dw/opencode-antigravity-auth-updated.svg)](https://www.npmjs.com/package/opencode-antigravity-auth-updated)
+[![npm opencode](https://img.shields.io/npm/v/@benjamolina/opencode-antigravity-guard.svg?label=opencode-antigravity-guard)](https://www.npmjs.com/package/@benjamolina/opencode-antigravity-guard)
+[![npm pi](https://img.shields.io/npm/v/@benjamolina/pi-antigravity-guard.svg?label=pi-antigravity-guard)](https://www.npmjs.com/package/@benjamolina/pi-antigravity-guard)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![X (Twitter)](https://img.shields.io/badge/X-@dopesalmon-000000?style=flat&logo=x)](https://x.com/dopesalmon)
 
-Enable Opencode to authenticate against **Antigravity** (Google's IDE) via OAuth so you can use Antigravity rate limits and access models like `gemini-3.1-pro` and `claude-opus-4-6-thinking` with your Google credentials.
+Authenticate **OpenCode** and **Pi** (`gentle-shell` / `@earendil-works/pi-coding-agent`) against **Google Antigravity Hub** via OAuth — sharing one multi-account pool, Strict Quota Guard, and permissive tool/multimodal runtime across both hosts.
+
+## Packages
+
+| Package | Host | Description |
+|---------|------|-------------|
+| [`@benjamolina/opencode-antigravity-guard`](https://www.npmjs.com/package/@benjamolina/opencode-antigravity-guard) | OpenCode | OpenCode plugin (`fetch()` interceptor, dynamic/static catalog, session recovery, `agy_sdk` API-key backup) |
+| [`@benjamolina/pi-antigravity-guard`](packages/pi/README.md) | Pi / Gentle Shell | Pi provider extension (`antigravity-guard`), 17 tool-enabled models, `/antigravity-accounts`, `/antigravity-quota`, `google_search` |
+| [`@benjamolina/antigravity-guard-core`](packages/core/README.md) | Shared core | Framework-neutral Antigravity Hub updater, device fingerprints, `AccountStorageV4` + lockfile, Strict Quota Guard, failover, schema cleaner, `SignatureCache` |
 
 ## What You Get
 
-- **Claude Opus 4.6, Sonnet 4.6** and **Gemini 3.1 Pro/Flash** via Google OAuth
-- **Multi-account support** — add multiple Google accounts, auto-rotates when rate-limited
-- **Modern Gemini API support** — use Antigravity SDK-style API keys / Cloud Projects as Gemini backups or opt-in primary routing
-- **Legacy Gemini CLI quota support** — still available for compatibility and quota fallback
-- **Thinking models** — extended thinking for Claude and Gemini 3 with configurable budgets
-- **Google Search grounding** — enable web search for Gemini models (auto or always-on)
-- **Auto-recovery** — handles session errors and tool failures automatically
-- **Plugin compatible** — works alongside other OpenCode plugins (oh-my-opencode, dcp, etc.)
+- **Gemini 4 (`argon`, `carbon`, `neon`, `hydrogen`), Gemini 3.8 / 3.7 / 3.6 / 3.5 / 3.1, Claude Opus 4.6 / Sonnet 4.6, and GPT-OSS 120B** via Google OAuth
+- **Shared Multi-Account Pool** — `antigravity-accounts.json` (`AccountStorageV4` with cross-process lockfile) shared seamlessly between OpenCode and Pi (`hybrid`, `sticky`, and `round-robin` rotation)
+- **Strict Quota Guard & Endpoint Failover** — reset-time-locked soft quota protection, `RetryInfo`-aware `429/503/529` backoff, and `daily -> autopush -> prod` endpoint cascade
+- **Antigravity Hub Wire Identity** — live Hub version updater, persisted per-account device fingerprints, and `antigravity/hub/<version>` request headers
+- **Permissive Tool Loops & Multimodal** — normalizes rich JSON Schemas (`$ref`, `$defs`, `anyOf`/`oneOf`/`allOf`, `const`), supports `image/*` and `application/pdf`, and preserves thinking/tool signatures via `SignatureCache`
+- **Google Search Grounding** — web search + URL context grounding (`google_search` tool and `-sonar` routes)
+- **Modern Gemini API & Legacy Gemini CLI Fallback (OpenCode)** — optional `GEMINI_API_KEY` / `agy_sdk.cloud_projects` and `gemini-cli` dual-quota routing for supported Gemini 2.5/3.x models
+- **Auto-recovery & Plugin compatible** — handles interrupted tool sessions and works alongside other OpenCode/Pi extensions (oh-my-opencode, dcp, gentle-engram, pi-btw, codemode, etc.)
 
 ---
 
@@ -39,28 +45,28 @@ Enable Opencode to authenticate against **Antigravity** (Google's IDE) via OAuth
 
 ## Installation
 
+### OpenCode (`@benjamolina/opencode-antigravity-guard`)
+
 <details open>
 <summary><b>For Humans</b></summary>
 
 **Option A: Let an LLM do it**
 
-Paste this into any LLM agent (Claude Code, OpenCode, Cursor, etc.):
+Paste this into any LLM agent (OpenCode, Pi, Claude Code, Cursor, etc.):
 
 ```
-Install the opencode-antigravity-auth-updated plugin and add the Antigravity model definitions to ~/.config/opencode/opencode.json by following: https://raw.githubusercontent.com/insign/opencode-antigravity-auth-updated/main/README.md
+Install the @benjamolina/opencode-antigravity-guard plugin and configure Antigravity models in ~/.config/opencode/opencode.json by following: https://raw.githubusercontent.com/BenjaMolina/opencode-antigravity-guard/main/README.md
 ```
 
 **Option B: Manual setup**
 
-1. **Add the plugin** to `~/.config/opencode/opencode.json`:
+1. **Add the plugin** to `~/.config/opencode/opencode.json` (or `opencode.jsonc`):
 
    ```json
    {
-     "plugin": ["opencode-antigravity-auth-updated@latest"]
+     "plugin": ["@benjamolina/opencode-antigravity-guard@latest"]
    }
    ```
-
-   > Want bleeding-edge features? Use `opencode-antigravity-auth-updated@beta` instead.
 
 2. **Login** with your Google account:
 
@@ -68,14 +74,14 @@ Install the opencode-antigravity-auth-updated plugin and add the Antigravity mod
    opencode auth login
    ```
 
-3. **Models** — current OpenCode versions can load plugin models dynamically at runtime. If your OpenCode version still requires static provider config, choose one:
-   - Run `opencode auth login` → Google → OAuth with Google (Antigravity) → select **"Configure models in opencode.json"** (auto-configures all models)
-   - Or manually copy the [full configuration](#models) below
+3. **Models** — OpenCode loads plugin models dynamically at runtime by default (`model_discovery.enabled: true`). If your OpenCode version requires static provider config, choose one:
+   - Run `opencode auth login` → Google → OAuth with Google (Antigravity) → select **"Configure models in opencode.json"**
+   - Or manually copy the [full static configuration](#models) below
 
 4. **Use it:**
 
    ```bash
-   opencode run "Hello" --model=google/antigravity-claude-opus-4-6-thinking --variant=max
+   opencode run "Hello" --model=google/antigravity-gemini-4-carbon --variant=high
    ```
 
 </details>
@@ -83,19 +89,10 @@ Install the opencode-antigravity-auth-updated plugin and add the Antigravity mod
 <details>
 <summary><b>For LLM Agents</b></summary>
 
-### Step-by-Step Instructions
-
-1. Edit the OpenCode configuration file at `~/.config/opencode/opencode.json`
-   
-   > **Note**: This path works on all platforms. On Windows, `~` resolves to your user home directory (e.g., `C:\Users\YourName`).
-
-2. Add the plugin to the `plugin` array
-
-3. Add the model definitions from the [Full models configuration](#models) section
-
-4. Set `provider` to `"google"` and choose a model
-
-### Verification
+1. Edit `~/.config/opencode/opencode.json` (or existing `opencode.jsonc`; on Windows, `~` resolves to `C:\Users\YourName`).
+2. Add `"@benjamolina/opencode-antigravity-guard@latest"` to the `plugin` array.
+3. Add the model definitions from [Full models configuration](#models) if static definitions are desired.
+4. Verify with:
 
 ```bash
 opencode run "Hello" --model=google/antigravity-claude-opus-4-6-thinking --variant=max
@@ -103,46 +100,83 @@ opencode run "Hello" --model=google/antigravity-claude-opus-4-6-thinking --varia
 
 </details>
 
+### Pi & Gentle Shell (`@benjamolina/pi-antigravity-guard`)
+
+1. **Install the extension** in Pi (`~/.pi/agent/settings.json` or `~/.gentle-shell/agent/settings.json`):
+
+   ```bash
+   pi install npm:@benjamolina/pi-antigravity-guard
+   ```
+
+   Or add `"npm:@benjamolina/pi-antigravity-guard"` to the `"packages"` array in your `settings.json`.
+
+2. **Shared OAuth pool (zero re-login if OpenCode is configured):**
+   - If `~/.config/opencode/antigravity-accounts.json` already exists, Pi shares those accounts automatically.
+   - Otherwise, authenticate inside Pi:
+     ```text
+     /login antigravity-guard
+     ```
+
+3. **Inspect accounts & live quotas inside Pi:**
+   ```text
+   /antigravity-accounts
+   /antigravity-quota
+   ```
+
+See [packages/pi/README.md](packages/pi/README.md) for the complete 17-model Pi catalog, reasoning levels, multimodal/PDF rules, and grounded `google_search` details.
+
 ---
 
 ## Models
 
 ### Model Reference
 
-**Antigravity quota** (default routing for Claude and Gemini):
+**Antigravity quota** (OAuth-backed routing for Gemini 4, Gemini 3.x, Claude, and GPT-OSS):
 
-| Model | Variants | Notes |
-|-------|----------|-------|
-| `antigravity-gemini-3-pro` | low, high | Gemini 3 Pro with thinking |
-| `antigravity-gemini-3.1-pro` | low, high | Gemini 3.1 Pro with thinking (rollout-dependent) |
-| `antigravity-gemini-3-flash` | minimal, low, medium, high | Gemini 3 Flash with thinking |
-| `antigravity-gemini-3.5-flash` | minimal, low, medium, high | Gemini 3.5 Flash with thinking (rollout-dependent) |
-| `antigravity-claude-sonnet-4-6` | — | Claude Sonnet 4.6 |
-| `antigravity-claude-opus-4-6-thinking` | low, max | Claude Opus 4.6 with extended thinking |
+| Model (OpenCode ID) | Variants | Context / Output | Notes |
+|---------------------|----------|------------------|-------|
+| `antigravity-gemini-4-hydrogen` | low, medium, high, xhigh | 1,048,576 / 262,144 | Gemini 4 Hydrogen (`-tiered` and `-sonar` wire routes also supported; native rows in Pi) |
+| `antigravity-gemini-4-neon` | low, medium, high, xhigh | 1,048,576 / 262,144 | Gemini 4 Neon with `xhigh` thinking |
+| `antigravity-gemini-4-carbon` | low, medium, high | 1,048,576 / 262,144 | Gemini 4 Carbon |
+| `antigravity-gemini-4-argon` | low, medium, high | 1,048,576 / 65,536 | Gemini 4 Argon |
+| `antigravity-gemini-3.8-flash` | minimal, low, medium, high | 1,048,576 / 65,536 | Gemini 3.8 Flash |
+| `antigravity-gemini-3.8-flash-tiered` | minimal, low, medium, high | 1,048,576 / 65,536 | Gemini 3.8 Flash Tiered |
+| `antigravity-gemini-3.7-flash` | minimal, low, medium, high | 1,048,576 / 65,536 | Gemini 3.7 Flash |
+| `antigravity-gemini-3.7-flash-tiered` | minimal, low, medium, high | 1,048,576 / 65,536 | Gemini 3.7 Flash Tiered |
+| `antigravity-gemini-3.6-flash-tiered` | minimal, low, medium, high | 1,048,576 / 65,536 | Gemini 3.6 Flash Tiered (Pi also exposes `antigravity-gemini-3.6-flash`) |
+| `antigravity-gemini-3.5-flash` | minimal, low, medium, high | 1,048,576 / 65,536 | Gemini 3.5 Flash (OpenCode; omitted from Pi static catalog) |
+| `antigravity-gemini-3.5-flash-lite` | minimal, low, medium, high | 1,048,576 / 65,535 | Gemini 3.5 Flash Lite (Pi exposes `off, low`) |
+| `antigravity-gemini-3.1-pro` | low, high | 1,048,576 / 65,535 | Gemini 3.1 Pro |
+| `antigravity-gemini-3-pro` | low, high | 1,048,576 / 65,535 | Gemini 3 Pro |
+| `antigravity-gemini-3-flash` | minimal, low, medium, high | 1,048,576 / 65,536 | Gemini 3 Flash |
+| `antigravity-claude-opus-4-6-thinking` | low, max | 200,000 / 64,000 | Claude Opus 4.6 Thinking (Pi ID: `antigravity-claude-opus-4.6-thinking`, 250k ctx) |
+| `antigravity-claude-sonnet-4-6` | — | 200,000 / 64,000 | Claude Sonnet 4.6 (Pi ID: `antigravity-claude-sonnet-4.6`, 250k ctx) |
+| `antigravity-gpt-oss-120b-medium` | — | 131,072 / 32,768 | GPT-OSS 120B Medium (Pi ID: `antigravity-gpt-oss-120b`, `off, medium`) |
 
-**Antigravity SDK / Gemini API projects** (API-key backed; used by API-key auth, or as OAuth fallback when configured):
+**Antigravity SDK / Gemini API projects** (OpenCode API-key backed; used by API-key auth, or as OAuth fallback when configured):
 
-The official Antigravity SDK uses `GEMINI_API_KEY` for local Gemini access. This plugin now supports that path directly for Gemini models while keeping OAuth accounts for Antigravity and Claude.
+The official Antigravity SDK uses `GEMINI_API_KEY` for local Gemini access. OpenCode supports that path directly for public Gemini 2.5/3.x models while keeping OAuth accounts for Antigravity-only families (`gemini-4-*`, `claude-*`, `gpt-oss-*`).
 
-**Legacy Gemini CLI quota** (separate from Antigravity; used when `cli_first` is true or as fallback):
+**Legacy Gemini CLI quota** (separate from Antigravity; used when `cli_first` is true or as quota fallback):
 
 | Model | Notes |
 |-------|-------|
 | `gemini-2.5-flash` | Gemini 2.5 Flash |
 | `gemini-2.5-pro` | Gemini 2.5 Pro |
 | `gemini-3-flash-preview` | Gemini 3 Flash (preview) |
-| `gemini-3.5-flash` | Gemini 3.5 Flash (rollout-dependent) |
+| `gemini-3.5-flash` | Gemini 3.5 Flash |
+| `gemini-3.7-flash` | Gemini 3.7 Flash |
+| `gemini-3.8-flash` | Gemini 3.8 Flash |
 | `gemini-3-pro-preview` | Gemini 3 Pro (preview) |
 | `gemini-3.1-pro` | Gemini 3.1 Pro |
 | `gemini-3.1-pro-preview-customtools` | Gemini 3.1 Pro Preview Custom Tools |
 
 > **Routing Behavior:**
-> - **OAuth Antigravity-first (default):** Gemini models use Antigravity quota across OAuth accounts.
-> - **Antigravity SDK / Gemini API:** API-key auth, `GEMINI_API_KEY`, or configured `agy_sdk.cloud_projects` route Gemini requests through the public Gemini API.
-> - **Legacy CLI-first (`cli_first: true`):** Gemini models use the legacy Gemini CLI quota first.
-> - When OAuth quota pools are exhausted, configured `agy_sdk.cloud_projects` are used as backup capacity before failing if `agy_sdk.enabled: true`, `agy_sdk.api_key_fallback: true`, and usable API-key credentials are present.
-> - Claude and image models always use Antigravity.
-> Model names are automatically transformed for the target API (e.g., `antigravity-gemini-3-flash` → `gemini-3-flash-preview` for CLI).
+> - **OAuth Antigravity-first (default):** Explicit `antigravity-*` model IDs and image models prefer Antigravity Hub quota first across shared OAuth accounts (`daily -> autopush -> prod` endpoint failover).
+> - **Header-style & API-key boundaries:** `claude-*` models always use `antigravity` OAuth headers without `gemini-cli` fallback, while non-Claude OAuth routes allow `antigravity` ↔ `gemini-cli` header-style quota fallback (preserving `gemini-4-*` and `gpt-oss-*` wire IDs). On the `GEMINI_API_KEY` / `agy_sdk` public Gemini API path, `claude-*`, `gemini-4-*`, and `gpt-oss-*` are excluded.
+> - **Antigravity SDK / Gemini API (OpenCode):** API-key auth, `GEMINI_API_KEY`, or configured `agy_sdk.cloud_projects` route eligible Gemini 2.5/3.x (and Gemini image) requests — natively or via `antigravity-gemini-*` translation — through `generativelanguage.googleapis.com`.
+> - **Legacy CLI-first (`cli_first: true`, OpenCode):** Unsuffixed non-image Gemini 2.5/3.x IDs (such as `gemini-3.8-flash` or `gemini-3.1-pro`) prefer the legacy `gemini-cli` quota pool first, whereas `antigravity-*` prefixed IDs and image models still prefer `antigravity` first.
+> - When OAuth quota pools are exhausted on OpenCode, configured `agy_sdk.cloud_projects` are used as backup capacity for eligible Gemini 2.5/3.x models before failing if `agy_sdk.enabled: true`, `agy_sdk.api_key_fallback: true`, and usable API-key credentials are present.
 
 **Using variants:**
 ```bash
@@ -159,10 +193,118 @@ Add this to your `~/.config/opencode/opencode.json`:
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugin": ["opencode-antigravity-auth-updated@latest"],
+  "plugin": ["@benjamolina/opencode-antigravity-guard@latest"],
   "provider": {
     "google": {
       "models": {
+        "antigravity-gemini-4-hydrogen": {
+          "name": "Gemini 4 Hydrogen (Antigravity)",
+          "limit": { "context": 1048576, "output": 262144 },
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+          "variants": {
+            "low": { "thinkingLevel": "low" },
+            "medium": { "thinkingLevel": "medium" },
+            "high": { "thinkingLevel": "high" },
+            "xhigh": { "thinkingLevel": "xhigh" }
+          }
+        },
+        "antigravity-gemini-4-neon": {
+          "name": "Gemini 4 Neon (Antigravity)",
+          "limit": { "context": 1048576, "output": 262144 },
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+          "variants": {
+            "low": { "thinkingLevel": "low" },
+            "medium": { "thinkingLevel": "medium" },
+            "high": { "thinkingLevel": "high" },
+            "xhigh": { "thinkingLevel": "xhigh" }
+          }
+        },
+        "antigravity-gemini-4-carbon": {
+          "name": "Gemini 4 Carbon (Antigravity)",
+          "limit": { "context": 1048576, "output": 262144 },
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+          "variants": {
+            "low": { "thinkingLevel": "low" },
+            "medium": { "thinkingLevel": "medium" },
+            "high": { "thinkingLevel": "high" }
+          }
+        },
+        "antigravity-gemini-4-argon": {
+          "name": "Gemini 4 Argon (Antigravity)",
+          "limit": { "context": 1048576, "output": 65536 },
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+          "variants": {
+            "low": { "thinkingLevel": "low" },
+            "medium": { "thinkingLevel": "medium" },
+            "high": { "thinkingLevel": "high" }
+          }
+        },
+        "antigravity-gemini-3.8-flash": {
+          "name": "Gemini 3.8 Flash (Antigravity)",
+          "limit": { "context": 1048576, "output": 65536 },
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+          "variants": {
+            "minimal": { "thinkingLevel": "minimal" },
+            "low": { "thinkingLevel": "low" },
+            "medium": { "thinkingLevel": "medium" },
+            "high": { "thinkingLevel": "high" }
+          }
+        },
+        "antigravity-gemini-3.8-flash-tiered": {
+          "name": "Gemini 3.8 Flash Tiered (Antigravity)",
+          "limit": { "context": 1048576, "output": 65536 },
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+          "variants": {
+            "minimal": { "thinkingLevel": "minimal" },
+            "low": { "thinkingLevel": "low" },
+            "medium": { "thinkingLevel": "medium" },
+            "high": { "thinkingLevel": "high" }
+          }
+        },
+        "antigravity-gemini-3.7-flash": {
+          "name": "Gemini 3.7 Flash (Antigravity)",
+          "limit": { "context": 1048576, "output": 65536 },
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+          "variants": {
+            "minimal": { "thinkingLevel": "minimal" },
+            "low": { "thinkingLevel": "low" },
+            "medium": { "thinkingLevel": "medium" },
+            "high": { "thinkingLevel": "high" }
+          }
+        },
+        "antigravity-gemini-3.7-flash-tiered": {
+          "name": "Gemini 3.7 Flash Tiered (Antigravity)",
+          "limit": { "context": 1048576, "output": 65536 },
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+          "variants": {
+            "minimal": { "thinkingLevel": "minimal" },
+            "low": { "thinkingLevel": "low" },
+            "medium": { "thinkingLevel": "medium" },
+            "high": { "thinkingLevel": "high" }
+          }
+        },
+        "antigravity-gemini-3.6-flash-tiered": {
+          "name": "Gemini 3.6 Flash Tiered (Antigravity)",
+          "limit": { "context": 1048576, "output": 65536 },
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+          "variants": {
+            "minimal": { "thinkingLevel": "minimal" },
+            "low": { "thinkingLevel": "low" },
+            "medium": { "thinkingLevel": "medium" },
+            "high": { "thinkingLevel": "high" }
+          }
+        },
+        "antigravity-gemini-3.5-flash-lite": {
+          "name": "Gemini 3.5 Flash Lite (Antigravity)",
+          "limit": { "context": 1048576, "output": 65535 },
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+          "variants": {
+            "minimal": { "thinkingLevel": "minimal" },
+            "low": { "thinkingLevel": "low" },
+            "medium": { "thinkingLevel": "medium" },
+            "high": { "thinkingLevel": "high" }
+          }
+        },
         "antigravity-gemini-3-pro": {
           "name": "Gemini 3 Pro (Antigravity)",
           "limit": { "context": 1048576, "output": 65535 },
@@ -203,6 +345,11 @@ Add this to your `~/.config/opencode/opencode.json`:
             "high": { "thinkingLevel": "high" }
           }
         },
+        "antigravity-gpt-oss-120b-medium": {
+          "name": "GPT-OSS 120B Medium (Antigravity)",
+          "limit": { "context": 131072, "output": 32768 },
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] }
+        },
         "antigravity-claude-sonnet-4-6": {
           "name": "Claude Sonnet 4.6 (Antigravity)",
           "limit": { "context": 200000, "output": 64000 },
@@ -237,6 +384,16 @@ Add this to your `~/.config/opencode/opencode.json`:
           "limit": { "context": 1048576, "output": 65536 },
           "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] }
         },
+        "gemini-3.7-flash": {
+          "name": "Gemini 3.7 Flash (Gemini CLI)",
+          "limit": { "context": 1048576, "output": 65536 },
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] }
+        },
+        "gemini-3.8-flash": {
+          "name": "Gemini 3.8 Flash (Gemini CLI)",
+          "limit": { "context": 1048576, "output": 65536 },
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] }
+        },
         "gemini-3-pro-preview": {
           "name": "Gemini 3 Pro Preview (Gemini CLI)",
           "limit": { "context": 1048576, "output": 65535 },
@@ -266,16 +423,20 @@ Add this to your `~/.config/opencode/opencode.json`:
 
 ## Multi-Account Setup
 
-Add multiple Google accounts for a higher combined quota. The plugin automatically rotates between accounts when one is rate-limited.
+Add multiple Google accounts for a higher combined quota. Both OpenCode and Pi automatically rotate across the shared `AccountStorageV4` pool when an account hits soft-quota protection or rate limits.
 
 ```bash
-opencode auth login  # Run again to add more accounts
+opencode auth login         # Add/manage accounts from OpenCode
+# or inside Pi / Gentle Shell:
+/login antigravity-guard    # Add an account from Pi
+/antigravity-accounts       # Inspect, enable, disable, or remove accounts
+/antigravity-quota          # Fetch live Antigravity & Gemini CLI quotas
 ```
 
 **Account management options (via `opencode auth login`):**
-- **Configure models** — Auto-configure all plugin models in opencode.json
+- **Configure models** — Auto-configure all plugin models in `opencode.json` / `opencode.jsonc`
 - **Check quotas** — View remaining API quota for each account
-- **Manage accounts** — Enable/disable specific accounts for rotation
+- **Manage / verify accounts** — Enable, disable, remove, or probe accounts flagged with `validation_required`
 
 For details on load balancing, dual quota pools, and account storage, see [docs/MULTI-ACCOUNT.md](docs/MULTI-ACCOUNT.md).
 
@@ -283,24 +444,24 @@ For details on load balancing, dual quota pools, and account storage, see [docs/
 
 ## Troubleshooting
 
-> **Quick Reset**: Most issues can be resolved by deleting `~/.config/opencode/antigravity-accounts.json` and running `opencode auth login` again.
+> **Quick Reset**: Most auth issues can be resolved by deleting `~/.config/opencode/antigravity-accounts.json` and running `opencode auth login` (or `/login antigravity-guard` in Pi) again.
 
-### Configuration Path (All Platforms)
+### Configuration Path Resolution (All Platforms)
 
-OpenCode uses `~/.config/opencode/` on **all platforms** including Windows.
+When `$XDG_CONFIG_HOME` and `$OPENCODE_CONFIG_DIR` are unset and `~/.config/opencode/` exists (the standard dual-host setup), **both OpenCode and Pi share `~/.config/opencode/`** on all platforms including Windows; when no OpenCode directory exists, standalone Pi uses `$PI_CODING_AGENT_DIR` or `~/.pi/agent/`:
 
-| File | Path |
-|------|------|
-| Main config | `~/.config/opencode/opencode.json` |
-| Accounts | `~/.config/opencode/antigravity-accounts.json` |
-| Plugin config | `~/.config/opencode/antigravity.json` |
+- **OpenCode (`@benjamolina/opencode-antigravity-guard`):** Resolves `$OPENCODE_CONFIG_DIR` if set, otherwise `($XDG_CONFIG_HOME || ~/.config)/opencode` (creating/using that path even if `$XDG_CONFIG_HOME/opencode` does not exist yet), plus project overrides in `<cwd>/.opencode/antigravity.json`.
+- **Pi & Gentle Shell (`@benjamolina/pi-antigravity-guard` via `antigravity-guard-core`):** Cascades `$OPENCODE_CONFIG_DIR` (if set) → `$XDG_CONFIG_HOME/opencode` (if existing directory) → `~/.config/opencode` (if existing directory) → `$PI_CODING_AGENT_DIR` (e.g., `~/.gentle-shell/agent`) or `~/.pi/agent`. If an implicit OpenCode directory exists without `antigravity.json`, user config falls back to `<piAgentDir>/antigravity.json`, followed by project overrides in `<cwd>/.opencode/antigravity.json` and `<cwd>/.pi/antigravity.json`.
+
+| File | Default Shared Path |
+|------|---------------------|
+| OpenCode config | `~/.config/opencode/opencode.json` (or `opencode.jsonc`) |
+| Shared accounts pool | `~/.config/opencode/antigravity-accounts.json` |
+| Shared Guard config | `~/.config/opencode/antigravity.json` (plus `.opencode/antigravity.json`, `.pi/antigravity.json` in Pi) |
+| Signature cache | `~/.config/opencode/antigravity-signature-cache.json` |
 | Debug logs | `~/.config/opencode/antigravity-logs/` |
 
-> **Windows users**: `~` resolves to your user home directory (e.g., `C:\Users\YourName`). Do NOT use `%APPDATA%`.
-
-> **Custom path**: Set `OPENCODE_CONFIG_DIR` environment variable to use a custom location.
-
-> **Windows migration**: If upgrading from plugin v1.3.x or earlier, the plugin will automatically find your existing config in `%APPDATA%\opencode\` and use it. New installations use `~/.config/opencode/`.
+> **Windows users**: `~` resolves to your user home directory (e.g., `C:\Users\YourName`). Legacy `%APPDATA%\opencode\antigravity-accounts.json` files are migrated automatically to `~/.config/opencode/`.
 
 ---
 
@@ -380,9 +541,9 @@ Invalid JSON payload received. Unknown name "parameters" at 'request.tools[0]'
 - Plugin version regression
 
 **Solutions:**
-1. **Update to latest beta:**
+1. **Update to latest version:**
    ```json
-   { "plugin": ["opencode-antigravity-auth-updated@beta"] }
+   { "plugin": ["@benjamolina/opencode-antigravity-guard@latest"] }
    ```
 
 2. **Disable MCP servers** one-by-one to find the problematic one
@@ -413,18 +574,19 @@ This usually means an MCP tool name starts with a number (for example, a 1mcp ke
 **Diagnosis:**
 1. Disable all MCP servers in your config
 2. Enable one-by-one until error reappears
-3. Report the specific MCP in a [GitHub issue](https://github.com/insign/opencode-antigravity-auth-updated/issues)
+3. Report the specific MCP in a [GitHub issue](https://github.com/BenjaMolina/opencode-antigravity-guard/issues)
 
 ---
 
-### "All Accounts Rate-Limited" (But Quota Available)
+### "All Accounts Rate-Limited" or Over Soft Quota
 
-**Cause:** Cascade bug in `clearExpiredRateLimits()` in hybrid mode (fixed in recent beta).
+**Causes:**
+- All enabled accounts exceeded `soft_quota_threshold_percent` (default `70%`) with an active future `resetTime` lock, or hit provider `429` rate limits.
 
 **Solutions:**
-1. Update to latest beta version
-2. If persists, delete accounts file and re-authenticate
-3. Try switching `account_selection_strategy` to `"sticky"` in `antigravity.json`
+1. Check live pool status with `opencode auth login` → **Check quotas** or `/antigravity-quota` in Pi
+2. Add additional accounts, wait for `resetTime`, or raise `soft_quota_threshold_percent` (up to `100`) in `antigravity.json`
+3. Try switching `account_selection_strategy` to `"sticky"` or `"round-robin"` in `antigravity.json`
 
 ---
 
@@ -446,22 +608,11 @@ If you encounter errors during a session:
 {
   "google_auth": false,
   "categories": {
-    "visual-engineering": { "model": "google/gemini-3-pro" },
-    "writing": { "model": "google/gemini-3-flash" }
+    "visual-engineering": { "model": "google/antigravity-gemini-4-carbon" },
+    "writing": { "model": "google/antigravity-gemini-3.8-flash" }
   }
 }
 ```
-
----
-
-### Infinite `.tmp` Files Created
-
-**Cause:** When account is rate-limited and plugin retries infinitely, it creates many temp files.
-
-**Workaround:**
-1. Stop OpenCode
-2. Clean up: `rm ~/.config/opencode/*.tmp`
-3. Add more accounts or wait for rate limit to expire
 
 ---
 
@@ -541,7 +692,7 @@ The correct key is `plugin` (singular):
 
 ```json
 {
-  "plugin": ["opencode-antigravity-auth-updated@beta"]
+  "plugin": ["@benjamolina/opencode-antigravity-guard@latest"]
 }
 ```
 
@@ -552,9 +703,9 @@ The correct key is `plugin` (singular):
 ### Migrating Accounts Between Machines
 
 When copying `antigravity-accounts.json` to a new machine:
-1. Ensure the plugin is installed: `"plugin": ["opencode-antigravity-auth-updated@beta"]`
+1. Ensure the plugin is installed (`"@benjamolina/opencode-antigravity-guard@latest"` in OpenCode or `@benjamolina/pi-antigravity-guard` in Pi)
 2. Copy `~/.config/opencode/antigravity-accounts.json`
-3. If you get "API key missing" error, the refresh token may be invalid — re-authenticate
+3. If you get an auth or `invalid_grant` error, the refresh token may be revoked — re-authenticate
 
 ## Known Plugin Interactions
 For details on load balancing, dual quota pools, and account storage, see [docs/MULTI-ACCOUNT.md](docs/MULTI-ACCOUNT.md).
@@ -570,7 +721,7 @@ DCP creates synthetic assistant messages that lack thinking blocks. **List this 
 ```json
 {
   "plugin": [
-    "opencode-antigravity-auth-updated@latest",
+    "@benjamolina/opencode-antigravity-guard@latest",
     "@tarquinen/opencode-dcp@latest"
   ]
 }
@@ -584,9 +735,9 @@ Disable built-in auth and override agent models in `oh-my-opencode.json`:
 {
   "google_auth": false,
   "agents": {
-    "frontend-ui-ux-engineer": { "model": "google/antigravity-gemini-3-pro" },
-    "document-writer": { "model": "google/antigravity-gemini-3-flash" },
-    "multimodal-looker": { "model": "google/antigravity-gemini-3-flash" }
+    "frontend-ui-ux-engineer": { "model": "google/antigravity-gemini-4-carbon" },
+    "document-writer": { "model": "google/antigravity-gemini-3.8-flash" },
+    "multimodal-looker": { "model": "google/antigravity-gemini-3.8-flash" }
   }
 }
 ```
@@ -601,11 +752,11 @@ Disable built-in auth and override agent models in `oh-my-opencode.json`:
 
 ## Configuration
 
-Create `~/.config/opencode/antigravity.json` for optional settings:
+Create `~/.config/opencode/antigravity.json` (shared automatically by OpenCode and Pi, or `~/.pi/agent/antigravity.json` / `~/.gentle-shell/agent/antigravity.json` in standalone Pi setups) for optional settings:
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/insign/opencode-antigravity-auth-updated/main/assets/antigravity.schema.json"
+  "$schema": "https://raw.githubusercontent.com/BenjaMolina/opencode-antigravity-guard/main/assets/antigravity.schema.json"
 }
 ```
 
@@ -721,26 +872,20 @@ See the full [Troubleshooting Guide](docs/TROUBLESHOOTING.md) for solutions to c
 
 ## Documentation
 
+- [Pi Package](packages/pi/README.md) — Pi & Gentle Shell extension (`antigravity-guard`), 17-model catalog, shared pool commands, tool loops, multimodal/PDF, and grounded search
+- [Shared Core](packages/core/README.md) — Framework-neutral Antigravity Guard runtime primitives
 - [Configuration](docs/CONFIGURATION.md) — All configuration options
 - [Multi-Account](docs/MULTI-ACCOUNT.md) — Load balancing, dual quota pools, account storage
 - [Model Variants](docs/MODEL-VARIANTS.md) — Thinking budgets and variant system
 - [Troubleshooting](docs/TROUBLESHOOTING.md) — Common issues and fixes
 - [Architecture](docs/ARCHITECTURE.md) — How the plugin works
 - [API Spec](docs/ANTIGRAVITY_API_SPEC.md) — Antigravity API reference
-- [Pi package](packages/pi/README.md) — install and safety limits for the text-only `antigravity-guard` Pi provider
-
----
-
-## Support
-
-If this plugin saves you time, consider supporting its development:
-
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/S6S81QBOIR)
 
 ---
 
 ## Credits
 
+- [opencode-antigravity-auth](https://github.com/NoeFabris/opencode-antigravity-auth) & [opencode-antigravity-auth-updated](https://github.com/insign/opencode-antigravity-auth-updated)
 - [opencode-gemini-auth](https://github.com/jenslys/opencode-gemini-auth) by [@jenslys](https://github.com/jenslys)
 - [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)
 
