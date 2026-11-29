@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -46,6 +48,18 @@ describe("OPENCODE_MODEL_DEFINITIONS", () => {
       "gemini-3.7-flash",
       "gemini-3.8-flash",
     ]);
+  });
+
+  it("keeps the root README copy-paste model configuration in sync", () => {
+    const readme = readFileSync(new URL("../../../README.md", import.meta.url), "utf8");
+    const snippet = /<summary><b>Full models configuration[^\n]*\n[\s\S]*?```json\r?\n([\s\S]+?)\r?\n```/.exec(
+      readme,
+    )?.[1];
+
+    expect(snippet).toBeDefined();
+    expect(JSON.parse(snippet ?? "{}").provider?.google?.models).toEqual(
+      OPENCODE_MODEL_DEFINITIONS,
+    );
   });
 
   it("defines Gemini 4, 3.5 Flash Lite, and GPT-OSS limits and xhigh variants", () => {
